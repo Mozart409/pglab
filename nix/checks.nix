@@ -4,8 +4,8 @@
 #   import ./rust/pglab/nix/checks.nix {inherit pkgs crane toolchain;}
 #
 # As Nix builds they are cached by their inputs: a push that does not change
-# this source finds them already in the store, and the rust-ci pre-push gate
-# (the root's legacyPackages.rust-ci.pglab) costs an evaluation instead of a
+# this source finds them already in the store, and the pre-push rust-gate
+# (the root's legacyPackages.rust-gate) costs an evaluation instead of a
 # compile. The standalone flake does not use this file (it has no crane input).
 #
 # Returns `checks` (fmt/clippy/test) and `cargoArtifacts`.
