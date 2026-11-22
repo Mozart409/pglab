@@ -1,0 +1,89 @@
+# cargo-deny configuration for pglab.
+# Run: just pglab-deny (from the repo root), or cargo deny check here.
+# Docs: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# Check the platforms we actually ship to (Linux server / container).
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+]
+all-features = true
+
+[output]
+feature-depth = 1
+
+# --- advisories -------------------------------------------------------------
+# Vulnerabilities, unsound, and unmaintained advisories are always denied by
+# current cargo-deny; we only tune yanked crates and the ignore list here.
+[advisories]
+yanked = "deny"
+# Add an entry only with a reason and a note on when to revisit it.
+ignore = []
+
+# --- licenses ---------------------------------------------------------------
+[licenses]
+confidence-threshold = 0.9
+# Permissive licenses compatible with shipping a single self-hosted binary.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+    # Mozilla CA-bundle data license, via `webpki-roots` (reqwest/sqlx). A
+    # permissive data license, fine to redistribute in the shipped binary.
+    "CDLA-Permissive-2.0",
+]
+exceptions = [
+    # { allow = ["OpenSSL"], crate = "ring" },
+]
+
+[licenses.private]
+ignore = true
+
+# --- bans -------------------------------------------------------------------
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Our own path deps use `*`-style workspace inheritance; don't flag those.
+allow-wildcard-paths = true
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+deny = [
+    # Prefer rustls across the tree — no OpenSSL system dependency.
+    { crate = "openssl", reason = "use rustls; keep the build dependency-free for static/distroless images" },
+    { crate = "openssl-sys", reason = "use rustls; avoid linking system OpenSSL" },
+]
+skip = [
+    # Split versions required by distinct transitive dependency lines (the
+    # RustCrypto 0.10 -> 0.11 move, syn 2 -> 3, tower-http 0.6 via reqwest).
+    # Skip the older side of each, so a *new* duplicate still warns.
+    "base64@0.22.1",
+    "block-buffer@0.10.4",
+    "cpufeatures@0.2.17",
+    "crypto-common@0.1.6",
+    "digest@0.10.7",
+    "getrandom@0.2.17",
+    "hashbrown@0.16.1",
+    "sha2@0.10.9",
+    "syn@2.0.119",
+    "tower-http@0.6.11",
+]
+skip-tree = []
+
+# --- sources ----------------------------------------------------------------
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+[sources.allow-org]
+github = []
+gitlab = []
+bitbucket = []
